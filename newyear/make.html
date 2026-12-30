@@ -49,8 +49,8 @@
   <input id="to" maxlength="20" placeholder="예: 민지">
 
   <label for="msg">마지막 메시지</label>
-  <textarea id="msg" rows="3" maxlength="60" placeholder="예: 올해도 함께라서 든든했어요. 새해 복 많이 받아요!"></textarea>
-  <div class="hint"><span>두 줄까지 보여요. 줄을 바꾸려면 Enter</span><span id="count">0 / 60</span></div>
+  <textarea id="msg" rows="3" maxlength="80" placeholder="예: 올 한해 모두 고생하셨고 감사했어요~&#10;2027년도 화이팅~!&#10;새해복 많이 받으세요~♥"></textarea>
+  <div class="hint"><span>세 줄까지 보여요. 줄을 바꾸려면 Enter</span><span id="count">0 / 80</span></div>
 
   <div class="row">
     <button id="make" class="primary">링크 만들기</button>
@@ -76,7 +76,7 @@
   const base = new URL('./', location.href).href;
   const made = [];
 
-  $('#msg').addEventListener('input', () => { $('#count').textContent = `${$('#msg').value.length} / 60`; });
+  $('#msg').addEventListener('input', () => { $('#count').textContent = `${$('#msg').value.length} / 80`; });
 
   function build() {
     const to = $('#to').value.trim(), msg = $('#msg').value.trim();

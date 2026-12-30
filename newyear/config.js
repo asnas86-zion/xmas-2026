@@ -18,7 +18,7 @@ export const CONFIG = {
     title: 'Happy New Year',
     year: fromLink('year', '2027'),
     to: fromLink('to', ''),                                  // 받는 사람 (비우면 표시 안 함)
-    subtitle: fromLink('msg', 'PD팀, 새해 복 많이 받으세요!'), // 마지막 메시지
+    subtitle: fromLink('msg', '올 한해 모두 고생하셨고 감사했어요~\n2027년도 화이팅~!\n새해복 많이 받으세요~♥'), // 마지막 메시지 (\n = 줄바꿈, 최대 3줄)
   },
 
   // 손가락 개수 → 장면

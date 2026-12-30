@@ -409,8 +409,8 @@ function finale(N, message) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f4f8ff';
     const fam = '"Jua", "Apple SD Gothic Neo", sans-serif';
     const text = message.subtitle.trim();
-    const y0 = message.to ? 560 : 520;
-    let lines = text.split('\n').slice(0, 2);
+    const y0 = message.to ? 568 : 520;
+    let lines = text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3);
     ctx.font = `400 64px ${fam}`;
     if (lines.length === 1 && ctx.measureText(text).width > W * 0.92) {
       const words = text.split(' ');
@@ -422,7 +422,7 @@ function finale(N, message) {
       lines = words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [text];
     }
     const longest = lines.reduce((a, b) => (ctx.measureText(a).width > ctx.measureText(b).width ? a : b));
-    fit(ctx, longest, fam, 400, lines.length > 1 ? 56 : 64, W * 0.92, 18);
+    fit(ctx, longest, fam, 400, lines.length > 2 ? 46 : lines.length > 1 ? 56 : 64, W * 0.92, 18);
     const fs = parseInt(ctx.font.match(/(\d+)px/)[1], 10);
     lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + (i - (lines.length - 1) / 2) * fs * 1.45 + (lines.length > 1 ? fs * 0.35 : 0)));
   };
