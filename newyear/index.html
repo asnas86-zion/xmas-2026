@@ -52,17 +52,21 @@
   #intro .steps li span { font-size: 11px; color: var(--dim); }
 
   /* 순서 안내 가이드 */
-  #guide { position: fixed; bottom: 5vh; left: 50%; transform: translateX(-50%); z-index: 6; text-align: center;
+  #guide { position: fixed; bottom: 3.5vh; left: 50%; transform: translateX(-50%); z-index: 6; text-align: center;
     opacity: 0; transition: opacity .6s; pointer-events: none; width: calc(100vw - 32px); }
   #guide.on { opacity: 1; }
   #guide.on.away { opacity: 0; }
-  #guide-text { display: inline-block; font-size: clamp(18px, 2.4vw, 26px); padding: 12px 26px; border-radius: 999px;
-    background: rgba(12,13,18,.55); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px);
+  #guide-text { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(92vw, 760px);
+    font-size: clamp(19px, 2.6vw, 30px); font-weight: 700; line-height: 1.35; padding: 14px 30px; border-radius: 22px;
+    background: rgba(8,9,14,.78); box-shadow: 0 8px 30px rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px); text-shadow: 0 1px 8px rgba(0,0,0,.6);
     opacity: 0; transform: translateY(-6px); transition: opacity .35s, transform .35s; }
   #guide-text.in { opacity: 1; transform: none; }
   #guide-text.yay { color: var(--gold); border-color: rgba(255,207,74,.45); }
   #guide-text.finish { color: var(--fg); }
+  #guide-text .g-badge { font-size: .5em; font-weight: 600; letter-spacing: .08em; color: var(--gold); opacity: .9; }
+  #guide-text .g-tip { font-size: .58em; font-weight: 400; color: rgba(255,255,255,.72); }
+  #guide-text.yay .g-tip { color: rgba(255,232,170,.7); }
   #guide-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
   #guide { display: flex; flex-direction: column-reverse; align-items: center; }
   #guide-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.18); transition: all .3s; }

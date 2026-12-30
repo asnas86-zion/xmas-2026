@@ -84,6 +84,22 @@ for (let i = 0; i < N; i++) {
   col.set(TRAIL, i * 3);
 }
 
+// 마지막 장면의 선명한 글자 판 (입자 아래에 깔림)
+const textPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false }),
+);
+textPlane.renderOrder = -1;
+textPlane.visible = false;
+scene.add(textPlane);
+function setupTextPlane(shp) {
+  if (!shp || !shp.overlay) return;
+  const tex = new THREE.CanvasTexture(shp.overlay);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textPlane.material.map = tex; textPlane.material.needsUpdate = true;
+  textPlane.scale.set(shp.overlaySize[0], shp.overlaySize[1], 1);
+}
+
 let shapes = null;
 let current = null;     // 현재 장면 이름 (null = 혜성)
 let S = 0;              // 장면 시작 시각
@@ -118,6 +134,7 @@ function headOrbit(t, c, o) {
 
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const hA = [0, 0, 0], hB = [0, 0, 0];
+const dynOut = new Float32Array(7);
 
 function update() {
   const dt = Math.min(0.05, clock.getDelta());
@@ -125,6 +142,8 @@ function update() {
   const shp = current ? shapes[current] : null;
   orbitMix += ((shp ? 1 : 0) - orbitMix) * Math.min(1, dt * 2.2);
   const fk = 1 - Math.pow(1 - CONFIG.follow.smooth, dt * 60);
+  // 안내 문구가 떠 있는 동안 그래픽을 살짝 위로 올려 문구에 가리지 않게
+  guideLift.v += ((guide.visible() ? 0.32 : 0) - guideLift.v) * 0.06;
   follow.x += (follow.tx - follow.x) * fk; follow.y += (follow.ty - follow.y) * fk;
   const fw = shp && shp.wide ? 0.35 : 1; // 마지막 장면은 글자가 잘리지 않게 조금만
   const fx = follow.x * fw, fy = follow.y * fw;
@@ -138,7 +157,7 @@ function update() {
     cp = Math.cos(rot.pitch || 0); sp = Math.sin(rot.pitch || 0);
     cr = Math.cos(rot.roll || 0); sr = Math.sin(rot.roll || 0);
     [cx, cy, cz] = shp.center; cy += rot.bob || 0; sc = shp.scale;
-    cx += fx; cy += fy;
+    cx += fx; cy += fy + guideLift.v;
     // 손이 움직이는 방향으로 살짝 고개를 돌림
     cyaw = Math.cos(rot.yaw + fx * 0.35); syaw = Math.sin(rot.yaw + fx * 0.35);
   }
@@ -174,7 +193,15 @@ function update() {
     if (shp) {
       const q = ease((since - T.gather - rank * T.build) / T.fly);
       if (q > 0) {
-        let lx = shp.pos[i3] * sc, ly = shp.pos[i3 + 1] * sc, lz = shp.pos[i3 + 2] * sc;
+        let lx, ly, lz, tr, tg, tb, ts;
+        if (shp.dyn) { // 움직이는 장면 (불꽃놀이): 매 프레임 목표가 바뀜
+          shp.dyn(i, t, dynOut);
+          lx = dynOut[0] * sc; ly = dynOut[1] * sc; lz = dynOut[2] * sc;
+          tr = dynOut[3]; tg = dynOut[4]; tb = dynOut[5]; ts = dynOut[6];
+        } else {
+          lx = shp.pos[i3] * sc; ly = shp.pos[i3 + 1] * sc; lz = shp.pos[i3 + 2] * sc;
+          tr = shp.col[i3]; tg = shp.col[i3 + 1]; tb = shp.col[i3 + 2]; ts = shp.size[i];
+        }
         // 살짝 반짝이는 흔들림
         lx += Math.sin(t * 1.7 + phase[i]) * 0.004; ly += Math.cos(t * 1.3 + phase[i]) * 0.004;
         // roll(z) → pitch(x) → yaw(y)
@@ -183,13 +210,22 @@ function update() {
         const x3 = x1 * cyaw + z2 * syaw, z3 = -x1 * syaw + z2 * cyaw;
         const wx = x3 + cx, wy = y2 + cy, wz = z3 + cz;
         px += (wx - px) * q; py += (wy - py) * q; pz += (wz - pz) * q;
-        r += (shp.col[i3] - r) * q; gg += (shp.col[i3 + 1] - gg) * q; b += (shp.col[i3 + 2] - b) * q;
-        sz += (baseSize[i] * shp.size[i] - sz) * q;
+        r += (tr - r) * q; gg += (tg - gg) * q; b += (tb - b) * q;
+        sz += (baseSize[i] * ts - sz) * q;
       }
     }
     pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz;
     col[i3] = r; col[i3 + 1] = gg; col[i3 + 2] = b;
     size[i] = sz;
+  }
+  // 선명한 글자 판: 입자가 다 모인 뒤 서서히 나타남
+  const wantText = shp && shp.overlay && since > T.gather + T.build + T.fly + 0.3 ? 0.85 : 0;
+  const mt = textPlane.material;
+  mt.opacity += (wantText - mt.opacity) * Math.min(1, dt * (wantText ? 1.6 : 6));
+  textPlane.visible = mt.opacity > 0.01;
+  if (shp && shp.overlay) {
+    textPlane.position.set(cx, cy, cz);
+    textPlane.rotation.set(0, rot.yaw + fx * 0.35, 0);
   }
   geo.attributes.size.needsUpdate = true;
   geo.attributes.position.needsUpdate = true;
@@ -215,6 +251,7 @@ const ui = {
 const hint = $('#hint');
 const EMO = { 0: '✊', 1: '☝️', 2: '✌️', 3: '🤟', 4: '🖖', 5: '🖐' };
 hint.innerHTML = Object.entries(CONFIG.gestures)
+  .sort(([a], [b]) => (+a || 99) - (+b || 99)) // 1 → 5, 주먹(0)은 마지막
   .map(([n, s]) => `<button data-n="${n}"><b>${EMO[n] || n}</b><span>${n}</span>${LABEL[s] || s}</button>`).join('');
 hint.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (b) setShape(CONFIG.gestures[b.dataset.n]);
@@ -240,6 +277,7 @@ addEventListener('keydown', (e) => {
 });
 
 // ── 가이드 (순서대로 안내) ─────────────────────────────────
+const guideLift = { v: 0 };
 const guide = (() => {
   const G = CONFIG.guide;
   const box = $('#guide'), textEl = $('#guide-text'), dots = $('#guide-dots');
@@ -247,10 +285,15 @@ const guide = (() => {
   const steps = G.steps.filter((s) => CONFIG.gestures[s.n]);
   dots.innerHTML = steps.map(() => '<i></i>').join('');
 
-  function show(text, cls = '') {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function show(text, cls = '', tip = '', badge = '') {
     textEl.classList.remove('in');
     clearTimeout(show.t);
-    show.t = setTimeout(() => { textEl.textContent = text; textEl.className = `in ${cls}`; }, 220);
+    show.t = setTimeout(() => {
+      textEl.innerHTML = (badge ? `<span class="g-badge">${esc(badge)}</span>` : '')
+        + `<span class="g-main">${esc(text)}</span>` + (tip ? `<span class="g-tip">${esc(tip)}</span>` : '');
+      textEl.className = `in ${cls}`;
+    }, 220);
   }
   function paint() {
     [...dots.children].forEach((d, i) => { d.className = i < step ? 'done' : i === step ? 'now' : ''; });
@@ -262,9 +305,10 @@ const guide = (() => {
       timer = setTimeout(() => box.classList.remove('on'), 6000);
       return;
     }
-    show(steps[step].text);
+    show(steps[step].text, '', steps[step].tip, `${step + 1} / ${steps.length}`);
   }
   return {
+    visible: () => box.classList.contains('on') && !box.classList.contains('away'),
     start() {
       if (!G.enabled || !steps.length) return;
       clearTimeout(timer);
@@ -279,9 +323,9 @@ const guide = (() => {
       if (name !== want) return;
       waiting = true;
       const s = steps[step];
-      if (s.done) show(s.done, 'yay');
-      // 모양이 다 그려질 즈음 다음 안내
-      const wait = (T.gather + T.build + T.fly) * 1000 + 900;
+      if (s.done) show(s.done, 'yay', '잠시 후 다음 안내가 나와요');
+      // 그래픽이 다 그려지고 잠깐(기본 2초) 감상한 뒤 다음 안내
+      const wait = (T.gather + T.build + T.fly + (G.nextDelay ?? 2)) * 1000;
       timer = setTimeout(() => go(step + 1), wait);
     },
   };
@@ -362,6 +406,7 @@ async function boot() {
     ]);
   } catch {}
   shapes = buildShapes(N, CONFIG.message);
+  setupTextPlane(shapes.finale);
   if (CONFIG.message.to) {
     const el = $('#intro-to');
     el.textContent = `${CONFIG.message.to}님을 위한 새해 메시지가 준비되어 있어요 ✉️`;
