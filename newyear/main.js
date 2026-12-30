@@ -3,10 +3,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { CONFIG } from './config.js';
-import { buildShapes } from './shapes.js';
-import { startHands, countFingers } from './gesture.js';
-import { Music } from './music.js';
+import { CONFIG } from './config.js?v=20261230b';
+import { buildShapes } from './shapes.js?v=20261230b';
+import { startHands, countFingers } from './gesture.js?v=20261230b';
+import { Music } from './music.js?v=20261230b';
 
 const N = CONFIG.particles;
 const T = CONFIG.timing;
