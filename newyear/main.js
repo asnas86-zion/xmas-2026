@@ -142,6 +142,8 @@ function update() {
   const shp = current ? shapes[current] : null;
   orbitMix += ((shp ? 1 : 0) - orbitMix) * Math.min(1, dt * 2.2);
   const fk = 1 - Math.pow(1 - CONFIG.follow.smooth, dt * 60);
+  // 안내 문구가 떠 있는 동안 그래픽을 살짝 위로 올려 문구에 가리지 않게
+  guideLift.v += ((guide.visible() ? 0.32 : 0) - guideLift.v) * 0.06;
   follow.x += (follow.tx - follow.x) * fk; follow.y += (follow.ty - follow.y) * fk;
   const fw = shp && shp.wide ? 0.35 : 1; // 마지막 장면은 글자가 잘리지 않게 조금만
   const fx = follow.x * fw, fy = follow.y * fw;
@@ -155,7 +157,7 @@ function update() {
     cp = Math.cos(rot.pitch || 0); sp = Math.sin(rot.pitch || 0);
     cr = Math.cos(rot.roll || 0); sr = Math.sin(rot.roll || 0);
     [cx, cy, cz] = shp.center; cy += rot.bob || 0; sc = shp.scale;
-    cx += fx; cy += fy;
+    cx += fx; cy += fy + guideLift.v;
     // 손이 움직이는 방향으로 살짝 고개를 돌림
     cyaw = Math.cos(rot.yaw + fx * 0.35); syaw = Math.sin(rot.yaw + fx * 0.35);
   }
@@ -275,6 +277,7 @@ addEventListener('keydown', (e) => {
 });
 
 // ── 가이드 (순서대로 안내) ─────────────────────────────────
+const guideLift = { v: 0 };
 const guide = (() => {
   const G = CONFIG.guide;
   const box = $('#guide'), textEl = $('#guide-text'), dots = $('#guide-dots');
@@ -282,10 +285,15 @@ const guide = (() => {
   const steps = G.steps.filter((s) => CONFIG.gestures[s.n]);
   dots.innerHTML = steps.map(() => '<i></i>').join('');
 
-  function show(text, cls = '') {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function show(text, cls = '', tip = '', badge = '') {
     textEl.classList.remove('in');
     clearTimeout(show.t);
-    show.t = setTimeout(() => { textEl.textContent = text; textEl.className = `in ${cls}`; }, 220);
+    show.t = setTimeout(() => {
+      textEl.innerHTML = (badge ? `<span class="g-badge">${esc(badge)}</span>` : '')
+        + `<span class="g-main">${esc(text)}</span>` + (tip ? `<span class="g-tip">${esc(tip)}</span>` : '');
+      textEl.className = `in ${cls}`;
+    }, 220);
   }
   function paint() {
     [...dots.children].forEach((d, i) => { d.className = i < step ? 'done' : i === step ? 'now' : ''; });
@@ -297,9 +305,10 @@ const guide = (() => {
       timer = setTimeout(() => box.classList.remove('on'), 6000);
       return;
     }
-    show(steps[step].text);
+    show(steps[step].text, '', steps[step].tip, `${step + 1} / ${steps.length}`);
   }
   return {
+    visible: () => box.classList.contains('on') && !box.classList.contains('away'),
     start() {
       if (!G.enabled || !steps.length) return;
       clearTimeout(timer);
@@ -314,9 +323,9 @@ const guide = (() => {
       if (name !== want) return;
       waiting = true;
       const s = steps[step];
-      if (s.done) show(s.done, 'yay');
-      // 모양이 다 그려질 즈음 다음 안내
-      const wait = (T.gather + T.build + T.fly) * 1000 + 900;
+      if (s.done) show(s.done, 'yay', '잠시 후 다음 안내가 나와요');
+      // 그래픽이 다 그려지고 잠깐(기본 2초) 감상한 뒤 다음 안내
+      const wait = (T.gather + T.build + T.fly + (G.nextDelay ?? 2)) * 1000;
       timer = setTimeout(() => go(step + 1), wait);
     },
   };
