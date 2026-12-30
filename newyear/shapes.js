@@ -225,67 +225,77 @@ function pouch(N) {
 }
 
 // 3. 양 (2027 정미년, 양의 해)
+//    털과 얼굴을 따로 그려서 얼굴(눈·코·볼)에 입자를 더 많이 모아 또렷하게 보이게 함
 function sheep(N) {
-  const draw = (ctx) => {
+  const wool = [[256, 112, 54], [194, 132, 48], [318, 132, 48], [146, 184, 46], [366, 184, 46], [130, 252, 44],
+    [382, 252, 44], [150, 320, 44], [362, 320, 44], [204, 366, 46], [308, 366, 46], [256, 380, 46], [224, 98, 42], [288, 98, 42]];
+  const drawWool = (ctx) => {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // 몽실몽실 털 (머리 둘레)
-    const wool = [[256, 120, 52], [196, 140, 46], [316, 140, 46], [150, 190, 44], [362, 190, 44], [140, 255, 42],
-      [372, 255, 42], [160, 318, 42], [352, 318, 42], [210, 360, 44], [302, 360, 44], [256, 372, 44], [226, 104, 40], [286, 104, 40]];
-    wool.forEach(([x, y, r], i) => {
-      ctx.fillStyle = i % 3 ? '#f6f9ff' : '#dfe8ff';
-      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-    });
-    // 뿔 (동그랗게 말린)
-    ctx.strokeStyle = '#e0b77a'; ctx.lineWidth = 16;
-    [-1, 1].forEach((s) => {
+    // 털 뭉치: 가장자리는 푸른빛, 안쪽은 흰색 → 몽글몽글한 입체감
+    wool.forEach(([x, y, r]) => { ctx.fillStyle = '#9fb6ff'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); });
+    wool.forEach(([x, y, r]) => { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x - 4, y - 5, r * 0.72, 0, TAU); ctx.fill(); });
+    // 동그랗게 말린 뿔 (금빛)
+    ctx.strokeStyle = '#ffc861'; ctx.lineWidth = 18;
+    [-1, 1].forEach((sg) => {
       ctx.beginPath();
-      for (let a = 0; a <= TAU * 1.2; a += 0.1) {
-        const r = 36 - a * 4.2;
-        const x = 256 + s * (118 + Math.cos(a + Math.PI / 2) * r * s), y = 150 + Math.sin(a + Math.PI / 2) * r;
+      for (let a = 0; a <= TAU * 1.15; a += 0.08) {
+        const r = 40 - a * 4.8;
+        const x = 256 + sg * (138 + Math.cos(a + Math.PI / 2) * r), y = 150 + Math.sin(a + Math.PI / 2) * r;
         a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
       }
       ctx.stroke();
     });
+  };
+  const drawFace = (ctx) => {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // 귀
-    [-1, 1].forEach((s) => {
-      ctx.save(); ctx.translate(256 + s * 120, 232); ctx.rotate(s * 0.5);
-      ctx.fillStyle = '#f2d2b4'; ctx.beginPath(); ctx.ellipse(0, 0, 44, 20, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffa7b6'; ctx.beginPath(); ctx.ellipse(s * 6, 0, 26, 9, 0, 0, TAU); ctx.fill();
+    [-1, 1].forEach((sg) => {
+      ctx.save(); ctx.translate(256 + sg * 122, 236); ctx.rotate(sg * 0.45);
+      ctx.fillStyle = '#e6a36e'; ctx.beginPath(); ctx.ellipse(0, 0, 46, 21, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff8fa3'; ctx.beginPath(); ctx.ellipse(sg * 6, 0, 28, 10, 0, 0, TAU); ctx.fill();
       ctx.restore();
     });
-    // 얼굴
-    ctx.fillStyle = '#f0c49c'; ctx.beginPath(); ctx.ellipse(256, 262, 80, 96, 0, 0, TAU); ctx.fill();
+    // 얼굴 (따뜻한 살구색 + 진한 테두리)
+    ctx.fillStyle = '#f0b07c'; ctx.beginPath(); ctx.ellipse(256, 266, 82, 98, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#b0683c'; ctx.lineWidth = 6; ctx.stroke();
     // 앞머리 털
-    [[226, 176, 30], [256, 166, 32], [286, 176, 30]].forEach(([x, y, r]) => {
+    [[222, 178, 30], [256, 168, 33], [290, 178, 30]].forEach(([x, y, r]) => {
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     });
-    // 눈 (반짝)
-    [-1, 1].forEach((s) => {
-      ctx.fillStyle = '#121216'; ctx.beginPath(); ctx.ellipse(256 + s * 32, 252, 12, 15, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(256 + s * 32 + 4, 246, 4.5, 0, TAU); ctx.fill();
+    // 큰 눈 + 반짝임
+    [-1, 1].forEach((sg) => {
+      ctx.fillStyle = '#141016'; ctx.beginPath(); ctx.ellipse(256 + sg * 34, 258, 16, 20, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(256 + sg * 34 + 5, 250, 6, 0, TAU); ctx.fill();
     });
     // 볼터치
-    ctx.fillStyle = '#ff8fa3';
-    [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(256 + s * 52, 292, 15, 9, 0, 0, TAU); ctx.fill(); });
-    // 코와 입
-    ctx.fillStyle = '#c98a6a'; ctx.beginPath(); ctx.ellipse(256, 300, 14, 9, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#8a5338'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(256, 308); ctx.lineTo(256, 318);
-    ctx.arc(244, 318, 12, 0, Math.PI * 0.85); ctx.moveTo(256, 318); ctx.arc(268, 318, 12, Math.PI, Math.PI * 0.15, true); ctx.stroke();
-    // 새해 리본 (빨강)
-    ctx.fillStyle = '#ff3355';
-    ctx.beginPath(); ctx.moveTo(256, 400); ctx.lineTo(206, 378); ctx.lineTo(206, 424); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(256, 400); ctx.lineTo(306, 378); ctx.lineTo(306, 424); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.arc(256, 400, 12, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff5f86';
+    [-1, 1].forEach((sg) => { ctx.beginPath(); ctx.ellipse(256 + sg * 56, 300, 17, 10, 0, 0, TAU); ctx.fill(); });
+    // 코와 웃는 입
+    ctx.fillStyle = '#8a4a2c'; ctx.beginPath(); ctx.ellipse(256, 306, 16, 10, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#6e3a22'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(256, 315); ctx.lineTo(256, 326);
+    ctx.moveTo(256, 326); ctx.arc(243, 326, 13, 0, Math.PI * 0.85);
+    ctx.moveTo(256, 326); ctx.arc(269, 326, 13, Math.PI, Math.PI * 0.15, true); ctx.stroke();
+    // 새해 리본
+    ctx.fillStyle = '#ff2d55';
+    ctx.beginPath(); ctx.moveTo(256, 408); ctx.lineTo(200, 382); ctx.lineTo(200, 434); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(256, 408); ctx.lineTo(312, 382); ctx.lineTo(312, 434); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd35a'; ctx.beginPath(); ctx.arc(256, 408, 13, 0, TAU); ctx.fill();
   };
-  const depth = (x, y) => {
-    const d = 1 - Math.min(1, Math.hypot(x / 0.8, (y - 0.05) / 0.8));
-    return Math.sqrt(Math.max(0, d)) * 0.3 + rand(-0.03, 0.03);
+  const bulge = (x, y, R, k) => {
+    const d = 1 - Math.min(1, Math.hypot(x / R, (y - 0.05) / R));
+    return Math.sqrt(Math.max(0, d)) * k;
   };
+  const key = centerOut(0, 0.05, 1.1);
   return {
-    ...compose(N, [{ w: 1, make: (n) => fromCanvas(n, draw, { worldW: 2.5, cy: 0.05, depth, key: centerOut(0, 0.05, 1.1) }) }]),
-    rot: (t) => ({ yaw: Math.sin(t * 0.5) * 0.22, pitch: 0, roll: Math.sin(t * 0.9) * 0.04 }),
-    center: [0, 0, 0], scale: 1,
+    ...compose(N, [
+      { w: 42, make: (n) => fromCanvas(n, drawWool, { worldW: 2.5, cy: 0.05, key, vary: 0.12,
+        depth: (x, y) => bulge(x, y, 0.9, 0.22) + rand(-0.03, 0.03) }) },
+      { w: 58, order: 0.3, make: (n) => fromCanvas(n, drawFace, { worldW: 2.5, cy: 0.05, key, vary: 0.08,
+        depth: (x, y) => 0.12 + bulge(x, y, 0.7, 0.18) + rand(-0.01, 0.01) }) },
+    ]),
+    rot: (t) => ({ yaw: Math.sin(t * 0.5) * 0.2, pitch: 0, roll: Math.sin(t * 0.9) * 0.04 }),
+    center: [0, 0, 0], scale: 1.05,
   };
 }
 
@@ -388,28 +398,23 @@ function finale(N, message) {
   };
   const titleDraw = (ctx) => {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    fit(ctx, message.title, '"Great Vibes", "Snell Roundhand", cursive', 400, 118, W * 0.8, 40);
-    ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 4; ctx.strokeText(message.title, W / 2, 80);
-    ctx.fillStyle = '#ffe07a'; ctx.fillText(message.title, W / 2, 80);
+    fit(ctx, message.title, '"Great Vibes", "Snell Roundhand", cursive', 400, 100, W * 0.72, 40);
+    ctx.strokeStyle = '#ffd65a'; ctx.lineWidth = 4; ctx.strokeText(message.title, W / 2, 66);
+    ctx.fillStyle = '#ffe07a'; ctx.fillText(message.title, W / 2, 66);
   };
   const yearDraw = (ctx) => {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '400 210px "Jua", "Apple SD Gothic Neo", sans-serif';
-    const g = ctx.createLinearGradient(0, 180, 0, 360);
+    ctx.font = '400 170px "Jua", "Apple SD Gothic Neo", sans-serif';
+    const g = ctx.createLinearGradient(0, 150, 0, 300);
     g.addColorStop(0, '#fff3b0'); g.addColorStop(0.5, '#ffd04a'); g.addColorStop(1, '#ff9a3c');
-    ctx.fillStyle = g; ctx.fillText(message.year, W / 2, 272);
+    ctx.fillStyle = g; ctx.fillText(message.year, W / 2, 222);
   };
-  const toDraw = (ctx) => {
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    fit(ctx, `To. ${message.to}`, '"Jua", "Apple SD Gothic Neo", sans-serif', 400, 50, W * 0.6, 24);
-    ctx.fillStyle = '#ffcf4a'; ctx.fillText(`To. ${message.to}`, W / 2, 438);
-  };
-  // 메시지는 최대 두 줄로 자동 줄바꿈
+  // 메시지는 최대 세 줄 (긴 한 줄은 두 줄로 자동 줄바꿈)
   const subDraw = (ctx) => {
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f4f8ff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
     const fam = '"Jua", "Apple SD Gothic Neo", sans-serif';
     const text = message.subtitle.trim();
-    const y0 = message.to ? 568 : 520;
+    const y0 = 520; // 메시지 블록 중심
     let lines = text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3);
     ctx.font = `400 64px ${fam}`;
     if (lines.length === 1 && ctx.measureText(text).width > W * 0.92) {
@@ -422,26 +427,36 @@ function finale(N, message) {
       lines = words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [text];
     }
     const longest = lines.reduce((a, b) => (ctx.measureText(a).width > ctx.measureText(b).width ? a : b));
-    fit(ctx, longest, fam, 400, lines.length > 2 ? 46 : lines.length > 1 ? 56 : 64, W * 0.92, 18);
+    fit(ctx, longest, fam, 400, lines.length > 2 ? 64 : lines.length > 1 ? 72 : 80, W * 0.94, 22);
     const fs = parseInt(ctx.font.match(/(\d+)px/)[1], 10);
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + (i - (lines.length - 1) / 2) * fs * 1.45 + (lines.length > 1 ? fs * 0.35 : 0)));
+    lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + (i - (lines.length - 1) / 2) * fs * 1.38));
   };
   const opts = { w: W, h: H, worldW, depth: () => rand(-0.01, 0.01) };
-  const [lx, ly] = toWorld(130, 250), [rx, ry] = toWorld(894, 230);
+  const [lx, ly] = toWorld(150, 205), [rx, ry] = toWorld(874, 190);
   const layers = [
-    { w: 9, make: (n) => [
-      ...burst(n * 0.5, lx, ly, -0.2, 0.42, [rgb('#ff4d8d'), rgb('#ffc2d9')], 34),
-      ...burst(n * 0.5, rx, ry, -0.2, 0.42, [rgb('#46d4ff'), rgb('#c9f3ff')], 34),
+    { w: 7, make: (n) => [
+      ...burst(n * 0.5, lx, ly, -0.2, 0.36, [rgb('#ff4d8d'), rgb('#ffc2d9')], 34),
+      ...burst(n * 0.5, rx, ry, -0.2, 0.36, [rgb('#46d4ff'), rgb('#c9f3ff')], 34),
     ] },
-    { w: 24, order: 1, make: (n) => fromCanvas(n, titleDraw, { ...opts, size: 0.7, key: (x) => (x + 1.8) / 3.6, vary: 0.06 }) },
-    { w: 28, order: 2, make: (n) => fromCanvas(n, yearDraw, { ...opts, size: 0.85, key: (x) => (x + 1.8) / 3.6, vary: 0.05 }) },
+    { w: 16, order: 1, make: (n) => fromCanvas(n, titleDraw, { ...opts, size: 0.7, key: (x) => (x + 1.8) / 3.6, vary: 0.06 }) },
+    { w: 20, order: 2, make: (n) => fromCanvas(n, yearDraw, { ...opts, size: 0.85, key: (x) => (x + 1.8) / 3.6, vary: 0.05 }) },
   ];
-  if (message.to) layers.push({ w: 8, order: 3, make: (n) => fromCanvas(n, toDraw, { ...opts, size: 0.6, key: (x) => (x + 1.8) / 3.6, vary: 0.04 }) });
-  if (message.subtitle) layers.push({ w: 36, order: 4, make: (n) => fromCanvas(n, subDraw, { ...opts, size: 0.55, key: (x) => (x + 1.8) / 3.6, vary: 0.04 }) });
+  if (message.subtitle) layers.push({ w: 57, order: 4, make: (n) => fromCanvas(n, subDraw, { ...opts, size: 0.5, depth: () => 0, key: (x) => (x + 1.8) / 3.6, vary: 0.04 }) });
+  // 입자가 다 모인 뒤 같은 자리에 선명한 글자를 살짝 겹쳐서 한글이 또렷하게 읽히게 함
+  let overlay = null;
+  if (message.subtitle) {
+    overlay = document.createElement('canvas');
+    overlay.width = W * 2; overlay.height = H * 2;
+    const octx = overlay.getContext('2d');
+    octx.scale(2, 2);
+    octx.shadowColor = 'rgba(255,255,255,.4)'; octx.shadowBlur = 6;
+    subDraw(octx);
+  }
   return {
     ...compose(N, layers),
     rot: (t) => ({ yaw: Math.sin(t * 0.4) * 0.06, pitch: 0, bob: Math.sin(t * 1.4) * 0.02 }),
     center: [0, 0.05, 0], scale: 1, wide: true,
+    overlay, overlaySize: [worldW, H * sc],
   };
 }
 

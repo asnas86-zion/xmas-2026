@@ -84,6 +84,22 @@ for (let i = 0; i < N; i++) {
   col.set(TRAIL, i * 3);
 }
 
+// 마지막 장면의 선명한 글자 판 (입자 아래에 깔림)
+const textPlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false, depthWrite: false }),
+);
+textPlane.renderOrder = -1;
+textPlane.visible = false;
+scene.add(textPlane);
+function setupTextPlane(shp) {
+  if (!shp || !shp.overlay) return;
+  const tex = new THREE.CanvasTexture(shp.overlay);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textPlane.material.map = tex; textPlane.material.needsUpdate = true;
+  textPlane.scale.set(shp.overlaySize[0], shp.overlaySize[1], 1);
+}
+
 let shapes = null;
 let current = null;     // 현재 장면 이름 (null = 혜성)
 let S = 0;              // 장면 시작 시각
@@ -190,6 +206,15 @@ function update() {
     pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz;
     col[i3] = r; col[i3 + 1] = gg; col[i3 + 2] = b;
     size[i] = sz;
+  }
+  // 선명한 글자 판: 입자가 다 모인 뒤 서서히 나타남
+  const wantText = shp && shp.overlay && since > T.gather + T.build + T.fly + 0.3 ? 0.85 : 0;
+  const mt = textPlane.material;
+  mt.opacity += (wantText - mt.opacity) * Math.min(1, dt * (wantText ? 1.6 : 6));
+  textPlane.visible = mt.opacity > 0.01;
+  if (shp && shp.overlay) {
+    textPlane.position.set(cx, cy, cz);
+    textPlane.rotation.set(0, rot.yaw + fx * 0.35, 0);
   }
   geo.attributes.size.needsUpdate = true;
   geo.attributes.position.needsUpdate = true;
@@ -362,6 +387,7 @@ async function boot() {
     ]);
   } catch {}
   shapes = buildShapes(N, CONFIG.message);
+  setupTextPlane(shapes.finale);
   if (CONFIG.message.to) {
     const el = $('#intro-to');
     el.textContent = `${CONFIG.message.to}님을 위한 새해 메시지가 준비되어 있어요 ✉️`;
