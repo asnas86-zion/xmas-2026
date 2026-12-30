@@ -134,6 +134,7 @@ function headOrbit(t, c, o) {
 
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const hA = [0, 0, 0], hB = [0, 0, 0];
+const dynOut = new Float32Array(7);
 
 function update() {
   const dt = Math.min(0.05, clock.getDelta());
@@ -190,7 +191,15 @@ function update() {
     if (shp) {
       const q = ease((since - T.gather - rank * T.build) / T.fly);
       if (q > 0) {
-        let lx = shp.pos[i3] * sc, ly = shp.pos[i3 + 1] * sc, lz = shp.pos[i3 + 2] * sc;
+        let lx, ly, lz, tr, tg, tb, ts;
+        if (shp.dyn) { // 움직이는 장면 (불꽃놀이): 매 프레임 목표가 바뀜
+          shp.dyn(i, t, dynOut);
+          lx = dynOut[0] * sc; ly = dynOut[1] * sc; lz = dynOut[2] * sc;
+          tr = dynOut[3]; tg = dynOut[4]; tb = dynOut[5]; ts = dynOut[6];
+        } else {
+          lx = shp.pos[i3] * sc; ly = shp.pos[i3 + 1] * sc; lz = shp.pos[i3 + 2] * sc;
+          tr = shp.col[i3]; tg = shp.col[i3 + 1]; tb = shp.col[i3 + 2]; ts = shp.size[i];
+        }
         // 살짝 반짝이는 흔들림
         lx += Math.sin(t * 1.7 + phase[i]) * 0.004; ly += Math.cos(t * 1.3 + phase[i]) * 0.004;
         // roll(z) → pitch(x) → yaw(y)
@@ -199,8 +208,8 @@ function update() {
         const x3 = x1 * cyaw + z2 * syaw, z3 = -x1 * syaw + z2 * cyaw;
         const wx = x3 + cx, wy = y2 + cy, wz = z3 + cz;
         px += (wx - px) * q; py += (wy - py) * q; pz += (wz - pz) * q;
-        r += (shp.col[i3] - r) * q; gg += (shp.col[i3 + 1] - gg) * q; b += (shp.col[i3 + 2] - b) * q;
-        sz += (baseSize[i] * shp.size[i] - sz) * q;
+        r += (tr - r) * q; gg += (tg - gg) * q; b += (tb - b) * q;
+        sz += (baseSize[i] * ts - sz) * q;
       }
     }
     pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz;
@@ -240,6 +249,7 @@ const ui = {
 const hint = $('#hint');
 const EMO = { 0: '✊', 1: '☝️', 2: '✌️', 3: '🤟', 4: '🖖', 5: '🖐' };
 hint.innerHTML = Object.entries(CONFIG.gestures)
+  .sort(([a], [b]) => (+a || 99) - (+b || 99)) // 1 → 5, 주먹(0)은 마지막
   .map(([n, s]) => `<button data-n="${n}"><b>${EMO[n] || n}</b><span>${n}</span>${LABEL[s] || s}</button>`).join('');
 hint.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (b) setShape(CONFIG.gestures[b.dataset.n]);

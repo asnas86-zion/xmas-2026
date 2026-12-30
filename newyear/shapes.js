@@ -387,6 +387,51 @@ function firework(N) {
   };
 }
 
+// 마지막 장면 뒤에서 쉬지 않고 터지는 불꽃 (모양이 고정이 아니라 매 프레임 위치가 바뀜)
+const hash = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
+const FW_COLORS = [['#ffd35a', '#fff1b8'], ['#ff4d8d', '#ffc2d9'], ['#46d4ff', '#c9f3ff'], ['#b98bff', '#ece0ff'],
+  ['#5dffa8', '#d4ffe8'], ['#ff8a3d', '#ffd9b8']].map(([a, b]) => [rgb(a), rgb(b)]);
+// 끝없이 반복되는 불꽃놀이. spot(shell, cycle) → [x, 터지는 높이, 반지름]
+function fireworkLoop(N, spot, { SHELLS = 8, PERIOD = 3.4, RISE = 0.24, RAYS = 42, Z = 0, BOTTOM = -1.5 } = {}) {
+  // 입자별 고정값: 소속 불꽃, 방향, 빛줄기 위의 위치
+  const shell = new Uint8Array(N), dir = new Float32Array(N * 3), along = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    shell[i] = i % SHELLS;
+    const ray = (i / SHELLS | 0) % RAYS;
+    const u = 1 - (2 * (ray + 0.5)) / RAYS, th = ray * 2.399963 + shell[i];
+    const sq = Math.sqrt(1 - u * u);
+    dir[i * 3] = sq * Math.cos(th); dir[i * 3 + 1] = u; dir[i * 3 + 2] = sq * Math.sin(th) * 0.5;
+    along[i] = Math.pow(Math.random(), 0.6);
+  }
+  function dyn(i, t, o) {
+    const sh = shell[i];
+    const tt = t + (sh * PERIOD) / SHELLS;
+    const cyc = Math.floor(tt / PERIOD), u = tt / PERIOD - cyc;
+    // 발마다 위치·높이·크기·색을 새로 뽑음
+    const [x0, y1, R] = spot(sh, cyc);
+    const pal = FW_COLORS[(hash(sh + 31, cyc) * FW_COLORS.length) | 0];
+    const a = along[i];
+    if (u < RISE) { // 솟아오르는 꼬리
+      const k = u / RISE, e = 1 - (1 - k) * (1 - k);
+      const y = BOTTOM + (y1 - BOTTOM) * e - a * 0.28 * (1 - k * 0.5);
+      o[0] = x0 + Math.sin(k * 9 + sh) * 0.01 + (a - 0.5) * 0.012; o[1] = y; o[2] = Z;
+      const br = (1 - a) * 0.9 + 0.1;
+      o[3] = br; o[4] = br * 0.9; o[5] = br * 0.7; o[6] = 0.55 + (1 - a) * 0.5;
+      return;
+    }
+    const k = (u - RISE) / (1 - RISE);           // 0 → 1 (터진 뒤)
+    const ex = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3); // 빠르게 퍼지고 느려짐
+    const r = R * ex * (0.15 + 0.85 * a);
+    const fall = k * k * 0.35;                   // 중력
+    o[0] = x0 + dir[i * 3] * r; o[1] = y1 + dir[i * 3 + 1] * r - fall; o[2] = Z + dir[i * 3 + 2] * r;
+    const fade = Math.pow(1 - k, 1.6) * (k < 0.06 ? 1.6 : 1); // 터지는 순간 번쩍
+    const c = pal[a > 0.85 ? 1 : 0];
+    o[3] = Math.min(1, c[0] * fade); o[4] = Math.min(1, c[1] * fade); o[5] = Math.min(1, c[2] * fade);
+    o[6] = 0.4 + fade * 0.9;
+  }
+  return dyn;
+}
+
 // 6. 마지막 장면: Happy New Year + 2027 + 메시지 + 작은 불꽃들
 function finale(N, message) {
   const W = 1024, H = 720, worldW = 3.6;
@@ -432,12 +477,7 @@ function finale(N, message) {
     lines.forEach((l, i) => ctx.fillText(l, W / 2, y0 + (i - (lines.length - 1) / 2) * fs * 1.38));
   };
   const opts = { w: W, h: H, worldW, depth: () => rand(-0.01, 0.01) };
-  const [lx, ly] = toWorld(150, 205), [rx, ry] = toWorld(874, 190);
   const layers = [
-    { w: 7, make: (n) => [
-      ...burst(n * 0.5, lx, ly, -0.2, 0.36, [rgb('#ff4d8d'), rgb('#ffc2d9')], 34),
-      ...burst(n * 0.5, rx, ry, -0.2, 0.36, [rgb('#46d4ff'), rgb('#c9f3ff')], 34),
-    ] },
     { w: 16, order: 1, make: (n) => fromCanvas(n, titleDraw, { ...opts, size: 0.7, key: (x) => (x + 1.8) / 3.6, vary: 0.06 }) },
     { w: 20, order: 2, make: (n) => fromCanvas(n, yearDraw, { ...opts, size: 0.85, key: (x) => (x + 1.8) / 3.6, vary: 0.05 }) },
   ];
@@ -452,8 +492,30 @@ function finale(N, message) {
     octx.shadowColor = 'rgba(255,255,255,.4)'; octx.shadowBlur = 6;
     subDraw(octx);
   }
+  // 입자를 나눠서: 앞쪽 F개는 끝없이 터지는 불꽃, 나머지는 글자
+  //  불꽃은 글자를 가리지 않게 양옆과 위쪽에서만 터짐
+  const F = Math.round(N * 0.24);
+  const text = compose(N - F, layers);
+  const msgTop = -(470 - H / 2) * sc; // 메시지 윗부분 높이(월드 좌표)
+  const loop = fireworkLoop(F, (sh, cyc) => {
+    const side = sh % 2 ? 1 : -1;
+    if (sh % 4 === 3) { // 위쪽 하늘
+      return [(hash(sh, cyc) - 0.5) * 3.0, 0.95 + hash(sh + 9, cyc) * 0.25, 0.34 + hash(sh + 17, cyc) * 0.2];
+    }
+    return [side * (1.35 + hash(sh, cyc) * 0.45), msgTop + 0.15 + hash(sh + 9, cyc) * 0.9, 0.38 + hash(sh + 17, cyc) * 0.25];
+  }, { SHELLS: 10, PERIOD: 3.0, Z: -0.35, BOTTOM: -1.4 });
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), size = new Float32Array(N);
+  const o = new Float32Array(7);
+  for (let i = 0; i < F; i++) { loop(i, 0, o); pos.set([o[0], o[1], o[2]], i * 3); col.set([o[3], o[4], o[5]], i * 3); size[i] = o[6]; }
+  pos.set(text.pos, F * 3); col.set(text.col, F * 3); size.set(text.size, F);
+  const dyn = (i, t, out) => {
+    if (i < F) return loop(i, t, out);
+    const i3 = i * 3;
+    out[0] = pos[i3]; out[1] = pos[i3 + 1]; out[2] = pos[i3 + 2];
+    out[3] = col[i3]; out[4] = col[i3 + 1]; out[5] = col[i3 + 2]; out[6] = size[i];
+  };
   return {
-    ...compose(N, layers),
+    pos, col, size, dyn,
     rot: (t) => ({ yaw: Math.sin(t * 0.4) * 0.06, pitch: 0, bob: Math.sin(t * 1.4) * 0.02 }),
     center: [0, 0.05, 0], scale: 1, wide: true,
     overlay, overlaySize: [worldW, H * sc],
